@@ -8,3 +8,4 @@ export * from './fingering';
 export * from './musicxml';
 export * from './midi';
 export * from './wav';
+export * from './scoreDocument';
