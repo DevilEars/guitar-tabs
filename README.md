@@ -83,6 +83,38 @@ are dropped with a warning. `respectHints` keeps string/fret positions carried f
 | Audio preview | Web Audio synth | WAV rendered in core, played with expo-audio (builds; not run on a device) |
 | .mid / MusicXML / .txt export | download | share sheet (untested) |
 
+
+## Local tab-engine API (optional)
+
+The app can send the editor's tab text to a local
+[tab-engine](https://github.com/DevilEars/tab-engine) server for parsing and
+MusicXML export. This is **off by default**: leave `EXPO_PUBLIC_TAB_ENGINE_URL`
+unset (as the GitHub Pages build does) and behaviour is unchanged.
+
+1. In a checkout of tab-engine, start the API. The server must allow the
+   browser origin via CORS ([PR #11](https://github.com/DevilEars/tab-engine/pull/11)
+   on tab-engine: `http://localhost:<port>` and `http://127.0.0.1:<port>`):
+
+   ```bash
+   npm start    # listens on http://127.0.0.1:3000
+   ```
+
+2. In this repo, copy `apps/app/.env.example` to `apps/app/.env.local` and set:
+
+   ```
+   EXPO_PUBLIC_TAB_ENGINE_URL=http://127.0.0.1:3000
+   ```
+
+3. Start the web app (`cd apps/app && npx expo start --web`). Expo inlines
+   `EXPO_PUBLIC_*` at bundler start, so restart the dev server after changing
+   the URL.
+
+If the API is unreachable or times out (5 s), the app falls back to the
+built-in parser and shows a short non-blocking note. Parse warnings from
+tab-engine are listed under the editor. Editor tempo is applied after the
+score comes back; an explicit tuning override is not sent (the API has no
+parse-options field yet, so it uses labels or its default).
+
 ## License
 
 MIT (see `LICENSE`). Security reports: see `SECURITY.md`.
