@@ -8,9 +8,10 @@ import { colors, mono, ui } from '../ui/theme';
 import { safeFileName } from '../ui/format';
 import { confirmAsync } from '../platform/confirm';
 import { saveFile } from '../platform/files';
-import { exportMidi, exportMusicXml, renderDoc } from '../importExport';
+import { exportMidi, exportMusicXml, renderDoc, type Rendered } from '../importExport';
 import NotationView from '../NotationView';
 import { play, playbackSupported, stop } from '../player';
+import { musicXmlViaTabEngine, parseViaTabEngine, tabEngineEnabled, type TabEngineDiagnostic } from '../tabEngine';
 
 const TUNINGS: { label: string; value: number[] }[] = [
   { label: 'From labels', value: [] },
@@ -59,7 +60,58 @@ export function EditorScreen({ id, back }: { id: string; back: () => void }) {
     return () => { document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', onHide); };
   }, [flush]);
 
-  const rendered = useMemo(() => (draft ? renderDoc(draft) : null), [draft?.content, draft?.tuning, draft?.tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const localRendered = useMemo(() => (draft ? renderDoc(draft) : null), [draft?.content, draft?.tuning, draft?.tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const engineOn = tabEngineEnabled();
+  const [engine, setEngine] = useState<{
+    rendered: Rendered;
+    diagnostics: TabEngineDiagnostic[];
+    note: string | null;
+  } | null>(null);
+
+  // When EXPO_PUBLIC_TAB_ENGINE_URL is set, parse (and later MusicXML export) go through
+  // the local tab-engine API. Network errors / timeouts fall back to the built-in parser.
+  useEffect(() => {
+    if (!engineOn || !draft) {
+      setEngine(null);
+      return;
+    }
+    let cancelled = false;
+    const ac = new AbortController();
+    const debounce = setTimeout(() => {
+      void (async () => {
+        const result = await parseViaTabEngine(draft.content, { tempo: draft.tempo, signal: ac.signal });
+        if (cancelled) return;
+        if (result.kind === 'ok') {
+          setEngine({ rendered: { score: result.score, tuning: result.tuning, error: null }, diagnostics: result.diagnostics, note: null });
+          return;
+        }
+        if (result.kind === 'network') {
+          setEngine({
+            rendered: renderDoc(draft),
+            diagnostics: result.diagnostics,
+            note: 'tab-engine unreachable — using built-in parser',
+          });
+          return;
+        }
+        setEngine({
+          rendered: {
+            score: null,
+            tuning: draft.tuning.length ? draft.tuning : [...STANDARD_TUNING],
+            error: result.error,
+          },
+          diagnostics: result.diagnostics,
+          note: null,
+        });
+      })();
+    }, 250);
+    return () => {
+      cancelled = true;
+      ac.abort();
+      clearTimeout(debounce);
+    };
+  }, [engineOn, draft?.content, draft?.tuning, draft?.tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rendered = engineOn ? (engine?.rendered ?? null) : localRendered;
   const backTab = useMemo(() => {
     if (!rendered?.score) return { text: '', warnings: [] as string[] };
     const r = scoreToTab(rendered.score, rendered.tuning, { respectHints: keepPositions });
@@ -135,6 +187,16 @@ export function EditorScreen({ id, back }: { id: string; back: () => void }) {
         />
         <Text style={ui.muted}>Optional rhythm line above the strings: w h q e s ("." = dotted). Without it every note is an eighth.</Text>
         {rendered?.error && <Text testID="parse-error" style={ui.error}>{rendered.error}</Text>}
+        {engineOn && !engine && !rendered?.error && <Text testID="tab-engine-status" style={ui.muted}>Parsing with tab-engine…</Text>}
+        {engine?.note && <Text testID="tab-engine-status" style={ui.warn}>{engine.note}</Text>}
+        {engineOn && engine && !engine.note && engine.rendered.score && (
+          <Text testID="tab-engine-status" style={ui.muted}>Parsed by tab-engine</Text>
+        )}
+        {(engine?.diagnostics ?? []).slice(0, 8).map((d, i) => (
+          <Text key={`${d.code}-${i}`} testID={i === 0 ? 'tab-engine-diagnostics' : undefined} style={d.level === 'error' ? ui.error : d.level === 'warning' ? ui.warn : ui.muted}>
+            {d.level}: {d.message}
+          </Text>
+        ))}
 
         <Text style={ui.h2}>Standard notation</Text>
         <View style={[ui.card, { padding: 4 }]}><NotationView score={rendered?.score ?? null} /></View>
@@ -143,7 +205,21 @@ export function EditorScreen({ id, back }: { id: string; back: () => void }) {
           <Button testID="play" label={playing ? 'Stop' : 'Play preview'} onPress={onPlay} disabled={!rendered?.score || !playbackSupported} />
           <Button variant="secondary" label="Export .txt" onPress={() => saveFile(`${fileBase}.txt`, draft.content, 'text/plain')} />
           <Button variant="secondary" label="Export .mid" disabled={!rendered?.score} onPress={() => rendered?.score && saveFile(`${fileBase}.mid`, exportMidi(rendered.score), 'audio/midi')} />
-          <Button variant="secondary" label="Export MusicXML" disabled={!rendered?.score} onPress={() => rendered?.score && saveFile(`${fileBase}.musicxml`, exportMusicXml(rendered.score, draft.title, rendered.tuning), 'application/vnd.recordare.musicxml+xml')} />
+          <Button
+            variant="secondary"
+            label="Export MusicXML"
+            disabled={!rendered?.score}
+            onPress={async () => {
+              if (!rendered?.score) return;
+              let xml = exportMusicXml(rendered.score, draft.title, rendered.tuning);
+              if (engineOn && engine?.note === null) {
+                const r = await musicXmlViaTabEngine(draft.content);
+                if (r.kind === 'ok') xml = r.xml;
+                else if (r.kind === 'network') setEngine((s) => (s ? { ...s, note: 'tab-engine unreachable — using built-in MusicXML export' } : s));
+              }
+              await saveFile(`${fileBase}.musicxml`, xml, 'application/vnd.recordare.musicxml+xml');
+            }}
+          />
         </View>
         {!playbackSupported && <Text style={ui.warn}>Audio preview is web-only for now.</Text>}
 

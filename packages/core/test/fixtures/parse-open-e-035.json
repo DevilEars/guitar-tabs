@@ -1,0 +1,157 @@
+{
+  "tab": "e|-0-3-5-|\nB|-------|\nG|-------|\nD|-------|\nA|-------|\nE|-------|",
+  "score": {
+    "schema": "tab-engine/score@0.1",
+    "divisions": 480,
+    "instrument": {
+      "kind": "guitar",
+      "tuning": [
+        {
+          "midi": 64,
+          "step": "E",
+          "alter": 0,
+          "octave": 4
+        },
+        {
+          "midi": 59,
+          "step": "B",
+          "alter": 0,
+          "octave": 3
+        },
+        {
+          "midi": 55,
+          "step": "G",
+          "alter": 0,
+          "octave": 3
+        },
+        {
+          "midi": 50,
+          "step": "D",
+          "alter": 0,
+          "octave": 3
+        },
+        {
+          "midi": 45,
+          "step": "A",
+          "alter": 0,
+          "octave": 2
+        },
+        {
+          "midi": 40,
+          "step": "E",
+          "alter": 0,
+          "octave": 2
+        }
+      ],
+      "capo": 0,
+      "tuningSource": "labels"
+    },
+    "tempo": [
+      {
+        "at": 0,
+        "bpm": 100
+      }
+    ],
+    "bars": [
+      {
+        "index": 0,
+        "start": 0,
+        "duration": 720,
+        "time": {
+          "beats": 4,
+          "beatType": 4
+        },
+        "barSource": "explicit",
+        "rhythmSource": "default",
+        "events": [
+          {
+            "id": "b0e0",
+            "onset": 0,
+            "duration": 240,
+            "noteValue": {
+              "type": "8",
+              "dots": 0
+            },
+            "notes": [
+              {
+                "id": "b0e0n0",
+                "string": 1,
+                "fret": 0,
+                "pitch": {
+                  "midi": 64,
+                  "step": "E",
+                  "alter": 0,
+                  "octave": 4
+                },
+                "techniques": []
+              }
+            ],
+            "source": {
+              "line": 0,
+              "column": 3,
+              "length": 1
+            }
+          },
+          {
+            "id": "b0e1",
+            "onset": 240,
+            "duration": 240,
+            "noteValue": {
+              "type": "8",
+              "dots": 0
+            },
+            "notes": [
+              {
+                "id": "b0e1n0",
+                "string": 1,
+                "fret": 3,
+                "pitch": {
+                  "midi": 67,
+                  "step": "G",
+                  "alter": 0,
+                  "octave": 4
+                },
+                "techniques": []
+              }
+            ],
+            "source": {
+              "line": 0,
+              "column": 5,
+              "length": 1
+            }
+          },
+          {
+            "id": "b0e2",
+            "onset": 480,
+            "duration": 240,
+            "noteValue": {
+              "type": "8",
+              "dots": 0
+            },
+            "notes": [
+              {
+                "id": "b0e2n0",
+                "string": 1,
+                "fret": 5,
+                "pitch": {
+                  "midi": 69,
+                  "step": "A",
+                  "alter": 0,
+                  "octave": 4
+                },
+                "techniques": []
+              }
+            ],
+            "source": {
+              "line": 0,
+              "column": 7,
+              "length": 1
+            }
+          }
+        ]
+      }
+    ],
+    "diagnostics": []
+  },
+  "diagnostics": []
+}
