@@ -9,11 +9,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "fast-xml-parser": "^5.0.0"
+    "fast-xml-parser": "^5.12.2"
   },
   "devDependencies": {
     "@tonejs/midi": "^2.0.28",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
